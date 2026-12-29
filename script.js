@@ -71,16 +71,26 @@ function startPhraseRecognition() {
     recognition.onresult = (event) => {
       if (!isListening || isBlownOut) return;
 
-      // Combine recognised segments so the phrase can be spoken naturally
-      // even when the browser splits it across separate speech results.
-      let spokenWords = "";
-      for (let i = 0; i < event.results.length; i++) {
-        spokenWords += " " + event.results[i][0].transcript;
-      }
+      // Only accept a completed speech result. Ignore interim guesses such as
+      // "hey", partial words, and text accumulated from earlier conversation.
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (!result.isFinal) continue;
 
-      if (normalizeWords(spokenWords).includes(TARGET_PHRASE)) {
-        shouldRestartRecognition = false;
-        blowOutCandles();
+        const transcript = normalizeWords(result[0].transcript);
+        const confidence = result[0].confidence;
+
+        // The recognised sentence must be exactly the requested phrase.
+        // A confidence threshold helps reduce accidental speech-recognition matches.
+        if (
+          transcript === TARGET_PHRASE &&
+          Number.isFinite(confidence) &&
+          confidence >= 0.80
+        ) {
+          shouldRestartRecognition = false;
+          blowOutCandles();
+          return;
+        }
       }
     };
 
