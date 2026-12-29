@@ -8,25 +8,31 @@
   <title>A Little Birthday Wish ✨</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main class="experience">
-    <header class="topline"><span class="tiny-star">✦</span><span>A LITTLE SOMETHING FOR YOU</span><span class="tiny-star">✦</span></header>
+    <header class="topline"><span class="tiny-star">✦</span><span>A LITTLE BIRTHDAY SURPRISE</span><span class="tiny-star">✦</span></header>
+
     <section class="intro" id="intro">
-      <p class="eyebrow">TODAY IS ALL ABOUT YOU</p>
-      <h1>A wish just<br>for <em>you.</em></h1>
-      <p class="subtitle">A little moment to celebrate you, and all the lovely things still waiting for you.</p>
-      <button class="primary-button" id="beginButton">Let’s celebrate <span>↗</span></button>
-      <p class="microcopy">A tiny birthday surprise, made with care.</p>
+      <p class="eyebrow">A SPECIAL DAY FOR SOMEONE SPECIAL</p>
+      <h1>Today is<br><em>all yours.</em></h1>
+      <p class="subtitle">A little birthday moment, made just for you.</p>
+      <button class="primary-button" id="beginButton">Open your surprise <span>↗</span></button>
     </section>
 
     <section class="cake-scene hidden" id="cakeScene" aria-live="polite">
-      <p class="eyebrow">MAKE A WISH</p>
-      <h2>Your moment,<br><em>your wish.</em></h2>
-      <p class="instruction" id="instruction">Say “I love Parker” to blow out the candles.</p>
+      <p class="eyebrow">HAPPY BIRTHDAY</p>
+      <h2>Make a <em>wish.</em></h2>
+
+      <div class="say-card" aria-label="Say I love Parker to blow out the candles">
+        <span class="say-label">TO BLOW OUT THE CANDLES</span>
+        <span class="say-action">SAY THIS OUT LOUD</span>
+        <strong class="magic-words">“I LOVE PARKER”</strong>
+        <span class="say-hint">Just say those words ✨</span>
+      </div>
 
       <div class="cake-wrap" id="cakeWrap">
         <div class="glow"></div>
@@ -44,12 +50,12 @@
         <div class="plate"></div>
       </div>
 
-      <div class="mic-status" id="micStatus"><span class="status-dot"></span><span id="statusText">Microphone is waiting</span></div>
+      <div class="mic-status" id="micStatus"><span class="status-dot"></span><span id="statusText">Microphone not started</span></div>
       <div class="actions" id="actions">
-        <button class="primary-button" id="micButton"><span class="mic-icon">◖</span> Enable microphone</button>
-        <button class="secondary-button" id="manualButton">Tap to blow out candles</button>
+        <button class="primary-button" id="micButton"><span class="mic-icon">◖</span> Start listening</button>
+        <button class="secondary-button" id="manualButton">Or tap here to blow out the candles</button>
       </div>
-      <p class="privacy-note" id="privacyNote">Voice recognition listens for the phrase “I love Parker”. Your browser may send audio to its speech recognition service to recognise the words.</p>
+      <p class="privacy-note" id="privacyNote">Voice recognition listens for the words above. Your browser may use an online speech service.</p>
     </section>
 
     <section class="wish-scene hidden" id="wishScene">
