@@ -1,0 +1,68 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#170f25;--cream:#fff4ef;--muted:#c6b6cc;--pink:#f3a8c7;--lav:#c6a8ed;--gold:#f8d99a}
+html{min-height:100%;background:var(--bg)}
+body{margin:0;min-height:100vh;overflow-x:hidden;background:radial-gradient(ellipse at 50% 38%,#382342 0%,#21152f 43%,#120c1d 100%);color:var(--cream);font-family:"DM Sans",sans-serif}
+button{font:inherit}
+.ambient{position:fixed;width:320px;height:320px;border-radius:50%;filter:blur(100px);opacity:.18;pointer-events:none}
+.ambient-one{background:#d56b9c;top:4%;left:-180px}.ambient-two{background:#9875d2;right:-190px;bottom:3%}
+.experience{position:relative;z-index:1;width:min(100% - 36px,650px);min-height:100svh;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 0 22px}
+.topline{display:flex;align-items:center;gap:13px;color:#c7b4d0;font-size:9px;letter-spacing:3px;font-weight:700}.tiny-star{color:var(--gold);font-size:13px}
+.intro{margin:auto 0;max-width:490px;animation:rise .9s ease both}
+.eyebrow{font-size:9px;letter-spacing:3.2px;font-weight:700;color:var(--gold);margin:0 0 17px}
+h1,h2{font-family:"Playfair Display",Georgia,serif;font-weight:500;letter-spacing:-1.8px;line-height:1.08;margin:0}
+h1{font-size:clamp(54px,13vw,82px)}h1 em,h2 em{font-weight:500;color:var(--pink)}
+.subtitle{max-width:350px;margin:22px auto 27px;color:var(--muted);font-size:14px;line-height:1.8}
+.primary-button,.secondary-button{min-height:52px;border-radius:999px;padding:0 25px;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s}
+.primary-button{border:0;background:linear-gradient(110deg,#f4b7ce,#e7a5d0 48%,#c9a9ed);color:#28172d;font-weight:700;box-shadow:0 8px 30px #d88cb333}
+.primary-button span{padding-left:15px}.primary-button:active,.secondary-button:active{transform:scale(.97)}
+.microcopy{font-size:10px;color:#95849f;margin-top:17px;letter-spacing:.3px}
+.hidden{display:none!important}
+.cake-scene,.wish-scene{width:100%;margin:auto 0;animation:rise .8s ease both}
+.cake-scene h2,.wish-scene h2{font-size:clamp(39px,9vw,57px)}
+.instruction{max-width:350px;margin:15px auto 0;color:var(--muted);font-size:12px;line-height:1.7}
+.cake-wrap{height:285px;position:relative;width:min(100%,390px);margin:0 auto 4px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:34px}
+.glow{position:absolute;width:240px;height:190px;bottom:63px;background:#f5a8c7;filter:blur(70px);opacity:.14;border-radius:50%;transition:opacity .8s}
+.candles{position:absolute;z-index:4;bottom:171px;display:flex;gap:35px;align-items:flex-end}
+.candle{width:13px;height:65px;border-radius:4px 4px 2px 2px;position:relative;background:repeating-linear-gradient(135deg,#fff0e8 0 7px,#e7a6c8 7px 13px);box-shadow:inset -3px 0 4px #9a547c44,0 0 9px #ffc4d544}
+.candle-middle{height:78px}.candle-left{transform:rotate(-3deg)}.candle-right{transform:rotate(3deg)}
+.wick{position:absolute;top:-5px;left:6px;width:2px;height:8px;background:#44303b;border-radius:2px}
+.flame{position:absolute;width:15px;height:24px;left:-1px;top:-29px;border-radius:70% 20% 65% 55%;transform:rotate(4deg);background:radial-gradient(ellipse at 50% 70%,#fff8c8 0 17%,#ffd16f 38%,#ff9d53 67%,#fa7c54 100%);filter:drop-shadow(0 0 7px #ffbd69) drop-shadow(0 0 15px #ff9b6b);transform-origin:50% 90%;animation:flicker .85s ease-in-out infinite alternate}
+.candle-left .flame{animation-delay:-.3s}.candle-right .flame{animation-delay:-.6s}
+.cake{position:relative;z-index:2;width:220px;height:123px}
+.cake-top{position:absolute;top:0;left:0;width:220px;height:35px;border-radius:50%;background:linear-gradient(180deg,#fff0e8,#f4c8d9);border:2px solid #f9dce5;z-index:2}
+.cake-side{position:absolute;top:16px;left:2px;width:216px;height:91px;border-radius:0 0 18px 18px;background:linear-gradient(90deg,#d98eae,#f2bfd1 28%,#e7a6c2 72%,#bd7da5);box-shadow:inset 0 -10px 0 #bd7da544}
+.icing{position:absolute;z-index:3;top:13px;left:2px;width:216px;height:24px;border-radius:0 0 50% 50%;display:flex;justify-content:space-around}
+.icing i{display:block;width:18px;height:24px;border-radius:0 0 12px 12px;background:#fff0e8}
+.icing i:nth-child(2),.icing i:nth-child(5){height:17px}.icing i:nth-child(3){height:28px}
+.cake-decoration{position:absolute;top:49px;left:0;width:100%;text-align:center;color:#fff0e8;font-size:15px;letter-spacing:5px}
+.cake-base{position:absolute;bottom:0;left:7px;width:206px;height:16px;border-radius:50%;background:#f6d4df;z-index:4}
+.plate{position:absolute;bottom:23px;width:280px;height:24px;border-radius:50%;background:linear-gradient(#f7e5ed,#c9a4c2);box-shadow:0 8px 20px #08051166}
+.mic-status{display:inline-flex;align-items:center;gap:8px;color:#bbaac4;font-size:10px;margin:0 auto 15px;min-height:18px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#a99ab2;box-shadow:0 0 8px currentColor}
+.mic-status.listening .status-dot{background:#9ee2b8;box-shadow:0 0 10px #9ee2b8;animation:pulse 1s infinite}
+.mic-status.error .status-dot{background:#f3a8a8}
+.actions{display:flex;flex-direction:column;align-items:center;gap:10px}
+.actions .primary-button{min-width:225px}
+.secondary-button{background:#ffffff0a;border:1px solid #ffffff30;color:#f4e8f2;font-size:11px;min-height:43px}
+.privacy-note{font-size:9px;line-height:1.6;color:#93839d;max-width:300px;margin:13px auto 0}
+.wish-scene{max-width:480px}.celebration-mark{font-size:34px;color:var(--gold);margin-bottom:18px;animation:twinkle 1.5s infinite alternate}
+.wish-copy{font-family:"Playfair Display",serif;font-size:17px;line-height:1.85;color:#e1d0e1;max-width:410px;margin:25px auto 20px}
+.wish-divider{display:flex;align-items:center;gap:12px;color:var(--gold);justify-content:center}.wish-divider:before,.wish-divider:after{content:"";height:1px;width:55px;background:linear-gradient(90deg,transparent,#b89acb)}
+.final-wish{font-size:12px;line-height:1.9;color:var(--muted);max-width:350px;margin:18px auto}
+.signature{font-family:"Playfair Display",serif;font-size:25px;color:#f5c4d9;margin:20px 0}.signature span{color:var(--pink)}
+.replay-button{margin-top:10px}
+footer{margin-top:auto;padding-top:26px;color:#786982;font-size:8px;letter-spacing:2.5px}footer span{color:var(--pink);padding-left:5px}
+.confetti-layer{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.confetti{position:absolute;top:-15px;width:8px;height:12px;border-radius:2px;animation:fall var(--fall-time) linear forwards;opacity:.9}
+.smoke{position:absolute;z-index:6;top:-35px;left:3px;width:9px;height:25px;border-radius:50%;background:linear-gradient(transparent,#d9cbd7aa,transparent);filter:blur(3px);animation:smoke 1.5s ease-out forwards}
+.blown .flame{animation:extinguish .3s ease forwards}
+.blown .glow{opacity:0}
+@keyframes flicker{from{transform:rotate(-5deg) scale(.94,1)}to{transform:rotate(5deg) scale(1.06,.96)}}
+@keyframes extinguish{to{opacity:0;transform:translateY(-9px) scale(.3)}}
+@keyframes smoke{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:.65}100%{opacity:0;transform:translate(-8px,-42px) scale(2)}}
+@keyframes fall{to{transform:translate3d(var(--drift),110vh,0) rotate(760deg);opacity:.2}}
+@keyframes rise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{50%{opacity:.45;transform:scale(.8)}}
+@keyframes twinkle{to{transform:scale(1.15) rotate(12deg);opacity:.65}}
+@media(min-height:800px){.cake-wrap{height:315px}.candles{bottom:190px}.cake-wrap{padding-bottom:42px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
