@@ -27,19 +27,19 @@
       <p class="eyebrow">HAPPY BIRTHDAY</p>
       <h2>Make a <em>wish.</em></h2>
 
-      <div class="say-card" aria-label="Say I love Parker to blow out the candles">
-        <span class="say-label">TO BLOW OUT THE CANDLES</span>
-        <span class="say-action">SAY THIS OUT LOUD</span>
-        <strong class="magic-words">“I LOVE PARKER”</strong>
-        <span class="say-hint">Just say those words ✨</span>
+      <div class="say-card" aria-label="Tap each candle to put out its flame">
+        <span class="say-label">MAKE A WISH</span>
+        <span class="say-action">TAP EACH CANDLE TO BLOW IT OUT</span>
+        <strong class="magic-words">ONE TAP. ONE FLAME.</strong>
+        <span class="say-hint" id="candleHint">Three little wishes, just for you ✨</span>
       </div>
 
       <div class="cake-wrap" id="cakeWrap">
         <div class="glow"></div>
         <div class="candles" id="candles" aria-label="Three glowing birthday candles">
-          <div class="candle candle-left"><span class="flame"></span><span class="wick"></span></div>
-          <div class="candle candle-middle"><span class="flame"></span><span class="wick"></span></div>
-          <div class="candle candle-right"><span class="flame"></span><span class="wick"></span></div>
+          <button class="candle candle-left" type="button" aria-label="Blow out candle one" title="Tap to blow out"><span class="flame"></span><span class="wick"></span></button>
+          <button class="candle candle-middle" type="button" aria-label="Blow out candle two" title="Tap to blow out"><span class="flame"></span><span class="wick"></span></button>
+          <button class="candle candle-right" type="button" aria-label="Blow out candle three" title="Tap to blow out"><span class="flame"></span><span class="wick"></span></button>
         </div>
         <div class="cake">
           <div class="icing"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -50,11 +50,7 @@
         <div class="plate"></div>
       </div>
 
-      <div class="mic-status" id="micStatus"><span class="status-dot"></span><span id="statusText">Microphone not started</span></div>
-      <div class="actions" id="actions">
-        <button class="primary-button" id="micButton"><span class="mic-icon">◖</span> Start listening</button>
-      </div>
-      <p class="privacy-note" id="instruction">Voice recognition listens for the words above. Your browser may use an online speech service.</p>
+      <p class="privacy-note" id="instruction">Tap each candle to put out its flame. When all three are out, your birthday wish will appear. ♡</p>
     </section>
 
     <section class="wish-scene hidden" id="wishScene">
@@ -71,6 +67,6 @@
     <footer class="site-footer"><span class="footer-note">MADE TO MAKE YOU SMILE</span><span class="footer-credit">FROM PARKER <span class="footer-heart">♡</span></span></footer>
   </main>
   <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
-  <script src="script.js?v=voice-diagnostics-1"></script>
+  <script src="script.js?v=tap-candles-1"></script>
 </body>
 </html>
