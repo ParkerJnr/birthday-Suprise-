@@ -5,7 +5,6 @@ const cakeScene = $("cakeScene");
 const wishScene = $("wishScene");
 const beginButton = $("beginButton");
 const micButton = $("micButton");
-const manualButton = $("manualButton");
 const replayButton = $("replayButton");
 const cakeWrap = $("cakeWrap");
 const candles = $("candles");
@@ -27,7 +26,6 @@ beginButton.addEventListener("click", () => {
 });
 
 micButton.addEventListener("click", startPhraseRecognition);
-manualButton.addEventListener("click", blowOutCandles);
 replayButton.addEventListener("click", resetExperience);
 
 function setStatus(message, state = "") {
@@ -50,7 +48,7 @@ function startPhraseRecognition() {
 
   if (!SpeechRecognition) {
     setStatus("Voice recognition isn't supported in this browser.", "error");
-    instruction.textContent = "Try opening this page in an up-to-date Safari or Chrome browser, or use the button below.";
+    instruction.textContent = "Try opening this page in an up-to-date Safari or Chrome browser, or tap the microphone button to try again.";
     return;
   }
 
@@ -105,7 +103,7 @@ function startPhraseRecognition() {
         micButton.disabled = false;
         micButton.textContent = "Try microphone again";
         setStatus("Microphone or speech permission was denied.", "error");
-        instruction.textContent = "Allow microphone and speech recognition access in your browser settings, or use the button below.";
+        instruction.textContent = "Allow microphone and speech recognition access in your browser settings, then tap the microphone button to try again.";
       } else if (event.error === "language-not-supported") {
         shouldRestartRecognition = false;
         isListening = false;
@@ -172,7 +170,6 @@ function blowOutCandles() {
   setStatus("The words were heard. Wish made! ✨");
   instruction.textContent = "And just like that, a little wish is on its way.";
   micButton.classList.add("hidden");
-  manualButton.classList.add("hidden");
 
   launchPetals();
   window.setTimeout(() => {
@@ -225,7 +222,6 @@ function resetExperience() {
   cakeScene.classList.remove("hidden");
   wishScene.classList.add("hidden");
   micButton.classList.remove("hidden");
-  manualButton.classList.remove("hidden");
   micButton.disabled = false;
   micButton.textContent = "◖ Enable microphone";
   setStatus("Microphone is waiting");
