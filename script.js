@@ -19,6 +19,7 @@ let recognition = null;
 let isListening = false;
 let isBlownOut = false;
 let shouldRestartRecognition = false;
+let restartTimer = null;
 
 beginButton.addEventListener("click", () => {
   intro.classList.add("hidden");
@@ -36,21 +37,55 @@ function setStatus(message, state = "") {
 }
 
 function normalizeWords(value) {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z\s']/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return value.toLowerCase().replace(/[^a-z\s']/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function startPhraseRecognition() {
+function setMicButton(label, disabled = false) {
+  micButton.disabled = disabled;
+  micButton.textContent = label;
+}
+
+async function startPhraseRecognition() {
   if (isListening || isBlownOut) return;
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
   if (!SpeechRecognition) {
-    setStatus("Voice recognition isn't supported in this browser.", "error");
-    instruction.textContent = "Try opening this page in an up-to-date Safari or Chrome browser, or use the button below.";
+    setStatus("This browser does not support voice recognition.", "error");
+    instruction.textContent = "Try a supported browser, or use the button below to continue.";
+    return;
+  }
+
+  // Ask for microphone permission explicitly before starting speech recognition.
+  // This makes the browser permission request visible on supported mobile browsers.
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    setStatus("Microphone access needs a secure browser page.", "error");
+    instruction.textContent = "Open this website using its HTTPS address in Safari. You can also use the candle button below.";
+    return;
+  }
+
+  setMicButton("Requesting microphone access…", true);
+  setStatus("Please allow microphone access when your browser asks.", "listening");
+
+  let permissionStream;
+  try {
+    permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // The permission has now been granted. Release this short permission-check
+    // stream before the browser's speech-recognition engine opens the microphone.
+    permissionStream.getTracks().forEach(track => track.stop());
+  } catch (error) {
+    console.warn("Microphone permission error:", error);
+    setMicButton("Try microphone again", false);
+
+    if (error.name === "NotAllowedError" || error.name === "SecurityError") {
+      setStatus("Microphone permission is blocked.", "error");
+      instruction.textContent = "Allow microphone access for this website in your browser or phone settings, then tap Try microphone again.";
+    } else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+      setStatus("No microphone was found.", "error");
+      instruction.textContent = "Check that your phone has a working microphone, or use the button below.";
+    } else {
+      setStatus("Couldn't open the microphone. Please try again.", "error");
+      instruction.textContent = "Check the browser's microphone permission for this website, then try again.";
+    }
     return;
   }
 
@@ -63,30 +98,23 @@ function startPhraseRecognition() {
 
     shouldRestartRecognition = true;
     isListening = true;
-    micButton.disabled = true;
-    micButton.textContent = "Listening for the special words…";
+    setMicButton("Listening for “I LOVE PARKER”…", true);
     setStatus('Listening for “I love Parker”…', "listening");
-    instruction.textContent = 'Say the exact words “I love Parker” clearly. The candles will go out when the phrase is recognised.';
+    instruction.textContent = 'Say the exact words “I love Parker” clearly. The candles will go out when the full phrase is recognised.';
 
     recognition.onresult = (event) => {
       if (!isListening || isBlownOut) return;
 
-      // Only accept a completed speech result. Ignore interim guesses such as
-      // "hey", partial words, and text accumulated from earlier conversation.
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         if (!result.isFinal) continue;
 
+        // Only a complete, exact phrase can trigger the birthday effect.
         const transcript = normalizeWords(result[0].transcript);
         const confidence = result[0].confidence;
-
-        // The recognised sentence must be exactly the requested phrase.
-        // A confidence threshold helps reduce accidental speech-recognition matches.
-        if (
-          transcript === TARGET_PHRASE &&
-          Number.isFinite(confidence) &&
-          confidence >= 0.80
-        ) {
+        if (transcript === TARGET_PHRASE &&
+            Number.isFinite(confidence) &&
+            confidence >= 0.80) {
           shouldRestartRecognition = false;
           blowOutCandles();
           return;
@@ -97,33 +125,43 @@ function startPhraseRecognition() {
     recognition.onerror = (event) => {
       console.warn("Speech recognition:", event.error);
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        shouldRestartRecognition = false;
-        isListening = false;
-        micButton.disabled = false;
-        micButton.textContent = "Try microphone again";
-        setStatus("Microphone or speech permission was denied.", "error");
-        instruction.textContent = "Allow microphone and speech recognition access in your browser settings, or use the button below.";
+        stopRecognition();
+        setMicButton("Try microphone again", false);
+        setStatus("Speech recognition permission was blocked.", "error");
+        instruction.textContent = "Check Safari's microphone and speech-recognition permissions for this website, then try again.";
+      } else if (event.error === "audio-capture") {
+        stopRecognition();
+        setMicButton("Try microphone again", false);
+        setStatus("The browser couldn't use the microphone.", "error");
+        instruction.textContent = "Close other apps using the microphone, then try again.";
       } else if (event.error === "language-not-supported") {
-        shouldRestartRecognition = false;
-        isListening = false;
-        micButton.disabled = false;
-        micButton.textContent = "Try microphone again";
+        stopRecognition();
+        setMicButton("Try microphone again", false);
         setStatus("English speech recognition isn't available.", "error");
+      } else if (event.error === "network") {
+        stopRecognition();
+        setMicButton("Try microphone again", false);
+        setStatus("Speech recognition needs a network connection.", "error");
+        instruction.textContent = "Check the internet connection and try again, or use the candle button below.";
       }
     };
 
     recognition.onend = () => {
       if (shouldRestartRecognition && isListening && !isBlownOut) {
-        // Some mobile browsers end a recognition session after a short pause.
-        window.setTimeout(() => {
-          if (!shouldRestartRecognition || !isListening || isBlownOut) return;
+        clearTimeout(restartTimer);
+        restartTimer = window.setTimeout(() => {
+          if (!shouldRestartRecognition || !isListening || isBlownOut || !recognition) return;
           try { recognition.start(); }
-          catch (error) { console.warn("Could not restart recognition:", error); }
-        }, 250);
+          catch (error) {
+            console.warn("Could not restart recognition:", error);
+            stopRecognition();
+            setMicButton("Try microphone again", false);
+            setStatus("Voice recognition stopped. Tap to try again.", "error");
+          }
+        }, 350);
       } else if (!isBlownOut && isListening) {
         isListening = false;
-        micButton.disabled = false;
-        micButton.textContent = "Try microphone again";
+        setMicButton("Try microphone again", false);
         setStatus("Voice recognition stopped. Tap to try again.", "error");
       }
     };
@@ -131,17 +169,17 @@ function startPhraseRecognition() {
     recognition.start();
   } catch (error) {
     console.warn("Could not start speech recognition:", error);
-    shouldRestartRecognition = false;
-    isListening = false;
-    micButton.disabled = false;
-    micButton.textContent = "Try microphone again";
-    setStatus("Couldn't start voice recognition. Use the button below.", "error");
+    stopRecognition();
+    setMicButton("Try microphone again", false);
+    setStatus("Couldn't start voice recognition.", "error");
+    instruction.textContent = "Try again, or use the candle button below.";
   }
 }
 
 function stopRecognition() {
   shouldRestartRecognition = false;
   isListening = false;
+  clearTimeout(restartTimer);
   if (recognition) {
     recognition.onresult = null;
     recognition.onend = null;
@@ -164,12 +202,12 @@ function blowOutCandles() {
     candle.appendChild(smoke);
   });
 
-  setStatus("The words were heard. Wish made! ✨");
+  setStatus("Wish made! ✨");
   instruction.textContent = "And just like that, a little wish is on its way.";
   micButton.classList.add("hidden");
   manualButton.classList.add("hidden");
-
   launchConfetti();
+
   window.setTimeout(() => {
     cakeScene.classList.add("hidden");
     wishScene.classList.remove("hidden");
@@ -180,7 +218,6 @@ function blowOutCandles() {
 function launchConfetti() {
   const pieces = 85;
   const colors = ["#f5b6d0", "#d5b5f1", "#f7dfa2", "#fff0e8", "#bdacd9"];
-
   for (let i = 0; i < pieces; i++) {
     const piece = document.createElement("span");
     piece.className = "confetti";
@@ -197,16 +234,14 @@ function launchConfetti() {
 function resetExperience() {
   stopRecognition();
   isBlownOut = false;
-
   cakeWrap.classList.remove("blown");
   candles.querySelectorAll(".smoke").forEach(smoke => smoke.remove());
   cakeScene.classList.remove("hidden");
   wishScene.classList.add("hidden");
   micButton.classList.remove("hidden");
   manualButton.classList.remove("hidden");
-  micButton.disabled = false;
-  micButton.textContent = "◖ Enable microphone";
-  setStatus("Microphone is waiting");
+  setMicButton("◖ Start listening", false);
+  setStatus("Microphone not started");
   instruction.textContent = 'Say “I love Parker” to blow out the candles.';
   confettiLayer.replaceChildren();
   window.scrollTo({ top: 0, behavior: "smooth" });
