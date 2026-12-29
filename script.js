@@ -71,17 +71,16 @@ function startPhraseRecognition() {
     recognition.onresult = (event) => {
       if (!isListening || isBlownOut) return;
 
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const result = event.results[i];
-        // Check the best recognition alternative, including interim speech.
-        const transcript = normalizeWords(result[0].transcript);
-        const confidence = result[0].confidence;
+      // Combine recognised segments so the phrase can be spoken naturally
+      // even when the browser splits it across separate speech results.
+      let spokenWords = "";
+      for (let i = 0; i < event.results.length; i++) {
+        spokenWords += " " + event.results[i][0].transcript;
+      }
 
-        if (transcript.includes(TARGET_PHRASE) && (!Number.isFinite(confidence) || confidence >= 0.45)) {
-          shouldRestartRecognition = false;
-          blowOutCandles();
-          return;
-        }
+      if (normalizeWords(spokenWords).includes(TARGET_PHRASE)) {
+        shouldRestartRecognition = false;
+        blowOutCandles();
       }
     };
 
