@@ -14,17 +14,11 @@ const statusText = $("statusText");
 const instruction = $("instruction");
 const confettiLayer = $("confettiLayer");
 
-let audioContext = null;
-let microphoneStream = null;
-let analyser = null;
-let micSource = null;
-let detectionFrame = null;
-let isBlownOut = false;
+const TARGET_PHRASE = "i love parker";
+let recognition = null;
 let isListening = false;
-let loudSamples = 0;
-let baseline = 0;
-let calibrationStartedAt = 0;
-let lastBlowAt = 0;
+let isBlownOut = false;
+let shouldRestartRecognition = false;
 
 beginButton.addEventListener("click", () => {
   intro.classList.add("hidden");
@@ -32,7 +26,7 @@ beginButton.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
-micButton.addEventListener("click", enableMicrophone);
+micButton.addEventListener("click", startPhraseRecognition);
 manualButton.addEventListener("click", blowOutCandles);
 replayButton.addEventListener("click", resetExperience);
 
@@ -41,116 +35,117 @@ function setStatus(message, state = "") {
   micStatus.className = "mic-status" + (state ? " " + state : "");
 }
 
-async function enableMicrophone() {
+function normalizeWords(value) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z\s']/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function startPhraseRecognition() {
   if (isListening || isBlownOut) return;
 
-  if (!navigator.mediaDevices?.getUserMedia) {
-    setStatus("Microphone isn't available here. Use the button below.", "error");
-    instruction.textContent = "This browser doesn't provide microphone access. You can still tap the button to blow out the candles.";
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    setStatus("Voice recognition isn't supported in this browser.", "error");
+    instruction.textContent = "Try opening this page in an up-to-date Safari or Chrome browser, or use the button below.";
     return;
   }
 
-  micButton.disabled = true;
-  micButton.textContent = "Requesting permission…";
-
   try {
-    // A simple audio request is more compatible with iPhone Safari.
-    microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-GB";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 3;
 
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) throw new Error("Audio analysis is not supported by this browser.");
-
-    audioContext = new AudioContextClass();
-    if (audioContext.state !== "running") await audioContext.resume();
-    if (audioContext.state !== "running") throw new Error("The audio system did not start.");
-
-    analyser = audioContext.createAnalyser();
-    analyser.fftSize = 2048;
-    analyser.smoothingTimeConstant = 0.05;
-    micSource = audioContext.createMediaStreamSource(microphoneStream);
-    micSource.connect(analyser);
-
+    shouldRestartRecognition = true;
     isListening = true;
-    baseline = 0;
-    loudSamples = 0;
-    calibrationStartedAt = performance.now();
-    lastBlowAt = 0;
+    micButton.disabled = true;
+    micButton.textContent = "Listening for the special words…";
+    setStatus('Listening for “I love Parker”…', "listening");
+    instruction.textContent = 'Say the exact words “I love Parker” clearly. The candles will go out when the phrase is recognised.';
 
-    setStatus("Microphone on — wait a moment, then blow!", "listening");
-    instruction.textContent = "Keep the phone close, wait about one second, then blow gently towards its microphone.";
-    micButton.textContent = "Microphone is on";
-    detectBlow();
+    recognition.onresult = (event) => {
+      if (!isListening || isBlownOut) return;
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        // Check the best recognition alternative, including interim speech.
+        const transcript = normalizeWords(result[0].transcript);
+        const confidence = result[0].confidence;
+
+        if (transcript.includes(TARGET_PHRASE) && (!Number.isFinite(confidence) || confidence >= 0.45)) {
+          shouldRestartRecognition = false;
+          blowOutCandles();
+          return;
+        }
+      }
+    };
+
+    recognition.onerror = (event) => {
+      console.warn("Speech recognition:", event.error);
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        shouldRestartRecognition = false;
+        isListening = false;
+        micButton.disabled = false;
+        micButton.textContent = "Try microphone again";
+        setStatus("Microphone or speech permission was denied.", "error");
+        instruction.textContent = "Allow microphone and speech recognition access in your browser settings, or use the button below.";
+      } else if (event.error === "language-not-supported") {
+        shouldRestartRecognition = false;
+        isListening = false;
+        micButton.disabled = false;
+        micButton.textContent = "Try microphone again";
+        setStatus("English speech recognition isn't available.", "error");
+      }
+    };
+
+    recognition.onend = () => {
+      if (shouldRestartRecognition && isListening && !isBlownOut) {
+        // Some mobile browsers end a recognition session after a short pause.
+        window.setTimeout(() => {
+          if (!shouldRestartRecognition || !isListening || isBlownOut) return;
+          try { recognition.start(); }
+          catch (error) { console.warn("Could not restart recognition:", error); }
+        }, 250);
+      } else if (!isBlownOut && isListening) {
+        isListening = false;
+        micButton.disabled = false;
+        micButton.textContent = "Try microphone again";
+        setStatus("Voice recognition stopped. Tap to try again.", "error");
+      }
+    };
+
+    recognition.start();
   } catch (error) {
-    console.warn("Microphone setup:", error);
-    stopMicrophone();
+    console.warn("Could not start speech recognition:", error);
+    shouldRestartRecognition = false;
+    isListening = false;
     micButton.disabled = false;
     micButton.textContent = "Try microphone again";
-    setStatus("Couldn't start the microphone. Check browser permission or use the button below.", "error");
-    instruction.textContent = "On iPhone, allow microphone access for this website in Safari. You can also tap the button to continue.";
+    setStatus("Couldn't start voice recognition. Use the button below.", "error");
   }
 }
 
-function detectBlow() {
-  if (!analyser || !isListening || isBlownOut) return;
-
-  const timeSamples = new Float32Array(analyser.fftSize);
-  const frequencyBins = new Uint8Array(analyser.frequencyBinCount);
-  analyser.getFloatTimeDomainData(timeSamples);
-  analyser.getByteFrequencyData(frequencyBins);
-
-  let sum = 0;
-  for (let i = 0; i < timeSamples.length; i++) {
-    sum += timeSamples[i] * timeSamples[i];
+function stopRecognition() {
+  shouldRestartRecognition = false;
+  isListening = false;
+  if (recognition) {
+    recognition.onresult = null;
+    recognition.onend = null;
+    recognition.onerror = null;
+    try { recognition.stop(); } catch (_) {}
+    recognition = null;
   }
-  const rms = Math.sqrt(sum / timeSamples.length);
-
-  // Estimate how much sound energy is in the airy upper frequencies.
-  // Speech is usually more tonal; a breath tends to contain more broadband hiss.
-  const nyquist = audioContext.sampleRate / 2;
-  const binHz = nyquist / frequencyBins.length;
-  let totalEnergy = 0;
-  let airyEnergy = 0;
-
-  for (let i = 1; i < frequencyBins.length; i++) {
-    const energy = frequencyBins[i] * frequencyBins[i];
-    totalEnergy += energy;
-    const frequency = i * binHz;
-    if (frequency >= 1400 && frequency <= 8000) airyEnergy += energy;
-  }
-
-  const airyRatio = totalEnergy > 0 ? airyEnergy / totalEnergy : 0;
-  const now = performance.now();
-
-  if (now - calibrationStartedAt < 1100) {
-    baseline = baseline === 0 ? rms : baseline * 0.85 + rms * 0.15;
-    setStatus("Listening… get ready to blow!", "listening");
-  } else {
-    // Require both a meaningful level increase and a hiss-heavy sound,
-    // sustained over several frames. A normal voice should usually fail the ratio test.
-    const levelThreshold = Math.max(0.018, baseline * 2.4 + 0.009);
-    const soundsLikeAir = rms > levelThreshold && airyRatio > 0.48;
-
-    if (soundsLikeAir && now - lastBlowAt > 1300) {
-      loudSamples++;
-    } else {
-      loudSamples = Math.max(0, loudSamples - 2);
-    }
-
-    if (loudSamples >= 10) {
-      lastBlowAt = now;
-      blowOutCandles();
-      return;
-    }
-  }
-
-  detectionFrame = requestAnimationFrame(detectBlow);
 }
 
 function blowOutCandles() {
   if (isBlownOut) return;
   isBlownOut = true;
-  isListening = false;
-  stopMicrophone();
+  stopRecognition();
 
   cakeWrap.classList.add("blown");
   candles.querySelectorAll(".candle").forEach((candle, index) => {
@@ -160,7 +155,7 @@ function blowOutCandles() {
     candle.appendChild(smoke);
   });
 
-  setStatus("Wish made. ✨");
+  setStatus("The words were heard. Wish made! ✨");
   instruction.textContent = "And just like that, a little wish is on its way.";
   micButton.classList.add("hidden");
   manualButton.classList.add("hidden");
@@ -171,28 +166,6 @@ function blowOutCandles() {
     wishScene.classList.remove("hidden");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, 1250);
-}
-
-function stopMicrophone() {
-  if (detectionFrame) cancelAnimationFrame(detectionFrame);
-  detectionFrame = null;
-
-  if (microphoneStream) {
-    microphoneStream.getTracks().forEach(track => track.stop());
-    microphoneStream = null;
-  }
-
-  if (micSource) {
-    try { micSource.disconnect(); } catch (_) {}
-    micSource = null;
-  }
-
-  if (audioContext) {
-    audioContext.close().catch(() => {});
-    audioContext = null;
-  }
-
-  analyser = null;
 }
 
 function launchConfetti() {
@@ -213,12 +186,8 @@ function launchConfetti() {
 }
 
 function resetExperience() {
-  stopMicrophone();
+  stopRecognition();
   isBlownOut = false;
-  isListening = false;
-  loudSamples = 0;
-  baseline = 0;
-  calibrationStartedAt = 0;
 
   cakeWrap.classList.remove("blown");
   candles.querySelectorAll(".smoke").forEach(smoke => smoke.remove());
@@ -229,9 +198,9 @@ function resetExperience() {
   micButton.disabled = false;
   micButton.textContent = "◖ Enable microphone";
   setStatus("Microphone is waiting");
-  instruction.textContent = "Take a little breath, think of something wonderful, then blow out the candles.";
+  instruction.textContent = 'Say “I love Parker” to blow out the candles.';
   confettiLayer.replaceChildren();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-window.addEventListener("pagehide", stopMicrophone);
+window.addEventListener("pagehide", stopRecognition);
