@@ -96,3 +96,21 @@ h2{font-size:clamp(48px,12vw,68px);line-height:.95;letter-spacing:-1px}
 .signature{font-size:30px}
 @media(max-width:380px){.experience{width:calc(100% - 28px);padding-top:24px}.say-card{padding:14px 10px}.cake-wrap{height:245px}.candles{bottom:145px}}
 @media(min-height:800px){.cake-wrap{height:285px;padding-bottom:35px}.candles{bottom:170px}}
+
+
+/* A gentle shower of birthday blossoms */
+.flower-fall-layer{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.falling-petal{position:absolute;top:-28px;width:13px;height:19px;border-radius:85% 15% 75% 25%;opacity:0;filter:drop-shadow(0 2px 4px #12091b55);animation:petal-drift var(--petal-time) cubic-bezier(.22,.65,.35,1) forwards;animation-delay:var(--petal-delay);transform:rotate(var(--petal-rotation))}
+.falling-flower{position:absolute;top:-38px;width:23px;height:23px;border-radius:50%;opacity:0;background:
+ radial-gradient(circle at 50% 18%,#f8bfd5 0 20%,transparent 22%),
+ radial-gradient(circle at 80% 42%,#f5a9c9 0 20%,transparent 22%),
+ radial-gradient(circle at 68% 79%,#f9c8da 0 20%,transparent 22%),
+ radial-gradient(circle at 30% 79%,#f1a6c6 0 20%,transparent 22%),
+ radial-gradient(circle at 20% 42%,#f8c1d6 0 20%,transparent 22%),
+ radial-gradient(circle at 50% 50%,#f8df9f 0 12%,transparent 14%);
+ filter:drop-shadow(0 2px 5px #12091b55);
+ animation:flower-drift var(--petal-time) ease-in-out forwards;
+ animation-delay:var(--petal-delay)}
+@keyframes petal-drift{0%{opacity:0;transform:translate3d(0,-3vh,0) rotate(var(--petal-rotation))}12%{opacity:.95}100%{opacity:.72;transform:translate3d(var(--petal-drift),108vh,0) rotate(calc(var(--petal-rotation) + 520deg))}}
+@keyframes flower-drift{0%{opacity:0;transform:translate3d(0,-4vh,0) rotate(0) scale(.75)}15%{opacity:1}100%{opacity:.8;transform:translate3d(var(--petal-drift),108vh,0) rotate(260deg) scale(1)}}
+@media(prefers-reduced-motion:reduce){.falling-petal,.falling-flower{display:none}}
