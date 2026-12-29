@@ -121,3 +121,12 @@ h2{font-size:clamp(48px,12vw,68px);line-height:.95;letter-spacing:-1px}
 .site-footer .footer-note{color:#9b89a5;font-size:9px;font-weight:700;letter-spacing:2.6px}
 .site-footer .footer-credit{display:inline-flex;align-items:center;gap:8px;color:#fff4ef;font-size:clamp(19px,5vw,24px);font-weight:800;letter-spacing:3px;text-shadow:0 0 18px #f3a8c766}
 .site-footer .footer-heart{color:#f3a8c7;font-size:23px;line-height:1}
+
+
+/* Temporary voice diagnostics for cross-browser testing */
+.speech-diagnostics{width:min(100%,370px);margin:12px auto 0;padding:12px 14px;text-align:left;border:1px solid #d9b7d755;border-radius:14px;background:#120b1dbb;color:#d8c9dc;font:10px/1.6 Manrope,sans-serif;white-space:normal}
+.diagnostic-heading{display:flex;justify-content:space-between;gap:10px;color:#f2c7d9;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.diagnostic-heading span{color:#bda8cb;font-weight:600;letter-spacing:0;text-align:right}
+.diagnostic-line{margin-top:7px;color:#f8e9f1;font-weight:700}
+.diagnostic-transcript{margin-top:5px;padding:7px 8px;border-radius:8px;background:#ffffff0b;color:#f3d99a;overflow-wrap:anywhere;min-height:30px}
+.diagnostic-log{margin-top:7px;color:#a998b2;font-size:9px;white-space:pre-line;overflow-wrap:anywhere}
