@@ -95,7 +95,10 @@ function startPhraseRecognition() {
     };
 
     recognition.onerror = (event) => {
-      console.warn("Speech recognition:", event.error);
+      console.warn("Speech recognition:", event.error, event.message || "");
+      if (event.error !== "aborted") {
+        setStatus("Speech recognition error: " + event.error, "error");
+      }
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         shouldRestartRecognition = false;
         isListening = false;
@@ -135,7 +138,9 @@ function startPhraseRecognition() {
     isListening = false;
     micButton.disabled = false;
     micButton.textContent = "Try microphone again";
-    setStatus("Couldn't start voice recognition. Use the button below.", "error");
+    const reason = [error && error.name, error && error.message].filter(Boolean).join(": ");
+    setStatus("Couldn't start voice recognition" + (reason ? " — " + reason : ""), "error");
+    instruction.textContent = "Please tell me the exact error shown above. It will help identify why Chrome is refusing to start voice recognition.";
   }
 }
 
