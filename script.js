@@ -174,29 +174,46 @@ function blowOutCandles() {
   micButton.classList.add("hidden");
   manualButton.classList.add("hidden");
 
-  launchConfetti();
+  launchPetals();
   window.setTimeout(() => {
     cakeScene.classList.add("hidden");
     wishScene.classList.remove("hidden");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, 1250);
+  }, 3600);
 }
 
-function launchConfetti() {
-  const pieces = 85;
-  const colors = ["#f5b6d0", "#d5b5f1", "#f7dfa2", "#fff0e8", "#bdacd9"];
+function launchPetals() {
+  const layer = document.createElement("div");
+  layer.className = "flower-fall-layer";
+  layer.setAttribute("aria-hidden", "true");
+  document.body.appendChild(layer);
 
-  for (let i = 0; i < pieces; i++) {
-    const piece = document.createElement("span");
-    piece.className = "confetti";
-    piece.style.left = Math.random() * 100 + "%";
-    piece.style.background = colors[i % colors.length];
-    piece.style.setProperty("--drift", (Math.random() * 180 - 90) + "px");
-    piece.style.setProperty("--fall-time", (2.4 + Math.random() * 2.2) + "s");
-    piece.style.animationDelay = (Math.random() * 0.8) + "s";
-    confettiLayer.appendChild(piece);
-    window.setTimeout(() => piece.remove(), 5500);
+  const petalColors = ["#f5b6d0", "#f8d3df", "#d9c0ef", "#fff0e8", "#f3d99e"];
+
+  // A few little blossoms mixed with soft petals keeps the moment delicate.
+  for (let i = 0; i < 7; i++) {
+    const flower = document.createElement("span");
+    flower.className = "falling-flower";
+    flower.style.left = (5 + Math.random() * 90) + "%";
+    flower.style.setProperty("--petal-drift", (Math.random() * 110 - 55) + "px");
+    flower.style.setProperty("--petal-time", (3.1 + Math.random() * 1.1) + "s");
+    flower.style.setProperty("--petal-delay", (Math.random() * 0.9) + "s");
+    layer.appendChild(flower);
   }
+
+  for (let i = 0; i < 27; i++) {
+    const petal = document.createElement("span");
+    petal.className = "falling-petal";
+    petal.style.left = (Math.random() * 100) + "%";
+    petal.style.background = petalColors[i % petalColors.length];
+    petal.style.setProperty("--petal-drift", (Math.random() * 150 - 75) + "px");
+    petal.style.setProperty("--petal-time", (3.2 + Math.random() * 1.3) + "s");
+    petal.style.setProperty("--petal-delay", (Math.random() * 1.1) + "s");
+    petal.style.setProperty("--petal-rotation", (Math.random() * 180 - 90) + "deg");
+    layer.appendChild(petal);
+  }
+
+  window.setTimeout(() => layer.remove(), 6000);
 }
 
 function resetExperience() {
