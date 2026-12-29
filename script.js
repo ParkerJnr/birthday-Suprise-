@@ -23,6 +23,7 @@ let isBlownOut = false;
 let isListening = false;
 let loudSamples = 0;
 let baseline = 0;
+let calibrationStartedAt = 0;
 let lastBlowAt = 0;
 
 beginButton.addEventListener("click", () => {
@@ -43,9 +44,9 @@ function setStatus(message, state = "") {
 async function enableMicrophone() {
   if (isListening || isBlownOut) return;
 
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  if (!navigator.mediaDevices?.getUserMedia) {
     setStatus("Microphone isn't available here. Use the button below.", "error");
-    instruction.textContent = "Your browser may not support microphone access. You can still tap the button to blow out the candles.";
+    instruction.textContent = "This browser doesn't provide microphone access. You can still tap the button to blow out the candles.";
     return;
   }
 
@@ -53,42 +54,39 @@ async function enableMicrophone() {
   micButton.textContent = "Requesting permission…";
 
   try {
-    microphoneStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false
-      },
-      video: false
-    });
+    // A simple audio request is more compatible with iPhone Safari.
+    microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
 
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) throw new Error("Audio analysis is not supported by this browser.");
 
     audioContext = new AudioContextClass();
-    if (audioContext.state === "suspended") await audioContext.resume();
+    if (audioContext.state !== "running") await audioContext.resume();
+    if (audioContext.state !== "running") throw new Error("The audio system did not start.");
 
     analyser = audioContext.createAnalyser();
     analyser.fftSize = 2048;
-    analyser.smoothingTimeConstant = 0.15;
+    analyser.smoothingTimeConstant = 0.05;
     micSource = audioContext.createMediaStreamSource(microphoneStream);
     micSource.connect(analyser);
 
     isListening = true;
     baseline = 0;
     loudSamples = 0;
-    setStatus("Listening — give a gentle blow!", "listening");
-    instruction.textContent = "Bring your phone a little closer and blow gently towards its microphone.";
+    calibrationStartedAt = performance.now();
+    lastBlowAt = 0;
+
+    setStatus("Microphone on — wait a moment, then blow!", "listening");
+    instruction.textContent = "Keep the phone close, wait about one second, then blow gently towards its microphone.";
     micButton.textContent = "Microphone is on";
-    micButton.disabled = true;
     detectBlow();
   } catch (error) {
     console.warn("Microphone setup:", error);
     stopMicrophone();
     micButton.disabled = false;
     micButton.textContent = "Try microphone again";
-    setStatus("Microphone permission wasn't available. You can use the button below.", "error");
-    instruction.textContent = "If Safari asks, allow microphone access. Otherwise, the tap-to-blow button works too.";
+    setStatus("Couldn't start the microphone. Check browser permission or use the button below.", "error");
+    instruction.textContent = "On iPhone, allow microphone access for this website in Safari. You can also tap the button to continue.";
   }
 }
 
@@ -100,6 +98,7 @@ function detectBlow() {
 
   let sum = 0;
   let peak = 0;
+
   for (let i = 0; i < samples.length; i++) {
     const value = samples[i];
     sum += value * value;
@@ -107,21 +106,27 @@ function detectBlow() {
   }
 
   const rms = Math.sqrt(sum / samples.length);
-  baseline = baseline === 0 ? rms : baseline * 0.96 + rms * 0.04;
+  const now = performance.now();
 
-  // Require a sustained burst above the room's ambient level to reduce false triggers.
-  const threshold = Math.max(0.035, baseline * 2.7);
-  const now = Date.now();
-  if (rms > threshold && peak > 0.075 && now - lastBlowAt > 1100) {
-    loudSamples++;
+  // Learn the room's quiet level briefly, then avoid letting a blow raise the baseline.
+  if (now - calibrationStartedAt < 900) {
+    baseline = baseline === 0 ? rms : baseline * 0.8 + rms * 0.2;
+    setStatus("Listening… get ready to blow!", "listening");
   } else {
-    loudSamples = Math.max(0, loudSamples - 1);
-  }
+    const threshold = Math.max(0.012, baseline * 1.8 + 0.006);
+    const isStrongAirSound = rms > threshold && peak > 0.025;
 
-  if (loudSamples >= 5) {
-    lastBlowAt = now;
-    blowOutCandles();
-    return;
+    if (isStrongAirSound && now - lastBlowAt > 900) {
+      loudSamples++;
+    } else {
+      loudSamples = Math.max(0, loudSamples - 1);
+    }
+
+    if (loudSamples >= 4) {
+      lastBlowAt = now;
+      blowOutCandles();
+      return;
+    }
   }
 
   detectionFrame = requestAnimationFrame(detectBlow);
@@ -141,7 +146,7 @@ function blowOutCandles() {
     candle.appendChild(smoke);
   });
 
-  setStatus("Wish made. ✨", "");
+  setStatus("Wish made. ✨");
   instruction.textContent = "And just like that, a little wish is on its way.";
   micButton.classList.add("hidden");
   manualButton.classList.add("hidden");
@@ -157,24 +162,29 @@ function blowOutCandles() {
 function stopMicrophone() {
   if (detectionFrame) cancelAnimationFrame(detectionFrame);
   detectionFrame = null;
+
   if (microphoneStream) {
     microphoneStream.getTracks().forEach(track => track.stop());
     microphoneStream = null;
   }
+
   if (micSource) {
     try { micSource.disconnect(); } catch (_) {}
     micSource = null;
   }
+
   if (audioContext) {
     audioContext.close().catch(() => {});
     audioContext = null;
   }
+
   analyser = null;
 }
 
 function launchConfetti() {
   const pieces = 85;
   const colors = ["#f5b6d0", "#d5b5f1", "#f7dfa2", "#fff0e8", "#bdacd9"];
+
   for (let i = 0; i < pieces; i++) {
     const piece = document.createElement("span");
     piece.className = "confetti";
@@ -194,6 +204,8 @@ function resetExperience() {
   isListening = false;
   loudSamples = 0;
   baseline = 0;
+  calibrationStartedAt = 0;
+
   cakeWrap.classList.remove("blown");
   candles.querySelectorAll(".smoke").forEach(smoke => smoke.remove());
   cakeScene.classList.remove("hidden");
