@@ -147,7 +147,8 @@ function startRecognitionSession(SpeechRecognitionAPI) {
     };
 
     session.onerror = (event) => {
-      console.warn("Speech recognition:", event.error, event.message || "");\n      diagnostic("Recognition error: " + event.error + (event.message ? " — " + event.message : ""));
+      console.warn("Speech recognition:", event.error, event.message || "");
+      diagnostic("Recognition error: " + event.error + (event.message ? " — " + event.message : ""));
 
       const fatalErrors = [
         "not-allowed",
@@ -218,7 +219,8 @@ function startRecognitionSession(SpeechRecognitionAPI) {
     session.start();
     diagnostic("start() called successfully; waiting for speech events");
   } catch (error) {
-    console.warn("Could not start speech recognition:", error);\n    diagnostic("Start failed: " + (error && error.name ? error.name : "Unknown error") + (error && error.message ? " — " + error.message : ""));
+    console.warn("Could not start speech recognition:", error);
+    diagnostic("Start failed: " + (error && error.name ? error.name : "Unknown error") + (error && error.message ? " — " + error.message : ""));
     shouldRestartRecognition = false;
     isListening = false;
     micButton.disabled = false;
