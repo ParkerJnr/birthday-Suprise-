@@ -93,36 +93,50 @@ async function enableMicrophone() {
 function detectBlow() {
   if (!analyser || !isListening || isBlownOut) return;
 
-  const samples = new Float32Array(analyser.fftSize);
-  analyser.getFloatTimeDomainData(samples);
+  const timeSamples = new Float32Array(analyser.fftSize);
+  const frequencyBins = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getFloatTimeDomainData(timeSamples);
+  analyser.getByteFrequencyData(frequencyBins);
 
   let sum = 0;
-  let peak = 0;
+  for (let i = 0; i < timeSamples.length; i++) {
+    sum += timeSamples[i] * timeSamples[i];
+  }
+  const rms = Math.sqrt(sum / timeSamples.length);
 
-  for (let i = 0; i < samples.length; i++) {
-    const value = samples[i];
-    sum += value * value;
-    peak = Math.max(peak, Math.abs(value));
+  // Estimate how much sound energy is in the airy upper frequencies.
+  // Speech is usually more tonal; a breath tends to contain more broadband hiss.
+  const nyquist = audioContext.sampleRate / 2;
+  const binHz = nyquist / frequencyBins.length;
+  let totalEnergy = 0;
+  let airyEnergy = 0;
+
+  for (let i = 1; i < frequencyBins.length; i++) {
+    const energy = frequencyBins[i] * frequencyBins[i];
+    totalEnergy += energy;
+    const frequency = i * binHz;
+    if (frequency >= 1400 && frequency <= 8000) airyEnergy += energy;
   }
 
-  const rms = Math.sqrt(sum / samples.length);
+  const airyRatio = totalEnergy > 0 ? airyEnergy / totalEnergy : 0;
   const now = performance.now();
 
-  // Learn the room's quiet level briefly, then avoid letting a blow raise the baseline.
-  if (now - calibrationStartedAt < 900) {
-    baseline = baseline === 0 ? rms : baseline * 0.8 + rms * 0.2;
+  if (now - calibrationStartedAt < 1100) {
+    baseline = baseline === 0 ? rms : baseline * 0.85 + rms * 0.15;
     setStatus("Listening… get ready to blow!", "listening");
   } else {
-    const threshold = Math.max(0.012, baseline * 1.8 + 0.006);
-    const isStrongAirSound = rms > threshold && peak > 0.025;
+    // Require both a meaningful level increase and a hiss-heavy sound,
+    // sustained over several frames. A normal voice should usually fail the ratio test.
+    const levelThreshold = Math.max(0.018, baseline * 2.4 + 0.009);
+    const soundsLikeAir = rms > levelThreshold && airyRatio > 0.48;
 
-    if (isStrongAirSound && now - lastBlowAt > 900) {
+    if (soundsLikeAir && now - lastBlowAt > 1300) {
       loudSamples++;
     } else {
-      loudSamples = Math.max(0, loudSamples - 1);
+      loudSamples = Math.max(0, loudSamples - 2);
     }
 
-    if (loudSamples >= 4) {
+    if (loudSamples >= 10) {
       lastBlowAt = now;
       blowOutCandles();
       return;
