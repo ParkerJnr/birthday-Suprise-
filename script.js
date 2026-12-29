@@ -19,6 +19,31 @@ let isListening = false;
 let isBlownOut = false;
 let shouldRestartRecognition = false;
 let recognitionRestartCount = 0;
+let diagnosticPanel = null;
+let diagnosticLog = [];
+
+function initDiagnostics() {
+  if (diagnosticPanel || !instruction) return;
+  diagnosticPanel = document.createElement("section");
+  diagnosticPanel.className = "speech-diagnostics hidden";
+  diagnosticPanel.setAttribute("aria-live", "polite");
+  diagnosticPanel.innerHTML = '<div class="diagnostic-heading">VOICE CHECK <span id="diagnosticApi">Checking browser…</span></div><div class="diagnostic-line" id="diagnosticEvent">Waiting for microphone tap</div><div class="diagnostic-transcript" id="diagnosticTranscript">Recognised words will appear here.</div><div class="diagnostic-log" id="diagnosticLog"></div>';
+  instruction.insertAdjacentElement("afterend", diagnosticPanel);
+}
+
+function diagnostic(message, transcript = null) {
+  initDiagnostics();
+  if (!diagnosticPanel) return;
+  diagnosticPanel.classList.remove("hidden");
+  const eventLine = diagnosticPanel.querySelector("#diagnosticEvent");
+  const transcriptLine = diagnosticPanel.querySelector("#diagnosticTranscript");
+  const logLine = diagnosticPanel.querySelector("#diagnosticLog");
+  if (eventLine) eventLine.textContent = message;
+  if (transcript !== null && transcriptLine) transcriptLine.textContent = transcript || "(No words recognised yet)";
+  diagnosticLog.push(new Date().toLocaleTimeString() + " — " + message);
+  diagnosticLog = diagnosticLog.slice(-5);
+  if (logLine) logLine.textContent = diagnosticLog.join("\\n");
+}
 
 beginButton.addEventListener("click", () => {
   intro.classList.add("hidden");
@@ -103,7 +128,7 @@ function startRecognitionSession(SpeechRecognitionAPI) {
     };
 
     session.onerror = (event) => {
-      console.warn("Speech recognition:", event.error, event.message || "");
+      console.warn("Speech recognition:", event.error, event.message || "");\n      diagnostic("Recognition error: " + event.error + (event.message ? " — " + event.message : ""));
 
       const fatalErrors = [
         "not-allowed",
@@ -172,7 +197,7 @@ function startRecognitionSession(SpeechRecognitionAPI) {
     // which is important for Safari's permission and user-gesture requirements.
     session.start();
   } catch (error) {
-    console.warn("Could not start speech recognition:", error);
+    console.warn("Could not start speech recognition:", error);\n    diagnostic("Start failed: " + (error && error.name ? error.name : "Unknown error") + (error && error.message ? " — " + error.message : ""));
     shouldRestartRecognition = false;
     isListening = false;
     micButton.disabled = false;
