@@ -18,6 +18,7 @@ let recognition = null;
 let isListening = false;
 let isBlownOut = false;
 let shouldRestartRecognition = false;
+let recognitionRestartCount = 0;
 
 beginButton.addEventListener("click", () => {
   intro.classList.add("hidden");
@@ -44,83 +45,121 @@ function normalizeWords(value) {
 function startPhraseRecognition() {
   if (isListening || isBlownOut) return;
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  if (!SpeechRecognition) {
-    setStatus("Voice recognition isn't supported in this browser.", "error");
-    instruction.textContent = "Try opening this page in an up-to-date Safari or Chrome browser, or tap the microphone button to try again.";
+  if (!SpeechRecognitionAPI) {
+    setStatus("Speech recognition isn't available in this browser.", "error");
+    instruction.textContent = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      ? "Please open this page in Safari on your iPhone. This browser does not expose speech recognition."
+      : "Try an up-to-date browser that supports speech recognition, then tap the microphone button again.";
     return;
   }
 
+  shouldRestartRecognition = true;
+  isListening = true;
+  recognitionRestartCount = 0;
+  micButton.disabled = true;
+  micButton.textContent = "Listening for the special words…";
+  instruction.textContent = 'Say the exact words “I love Parker” clearly.';
+
+  startRecognitionSession(SpeechRecognitionAPI);
+}
+
+function startRecognitionSession(SpeechRecognitionAPI) {
+  if (!shouldRestartRecognition || !isListening || isBlownOut) return;
+
   try {
-    recognition = new SpeechRecognition();
-    recognition.lang = "en-GB";
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 3;
+    const session = new SpeechRecognitionAPI();
+    recognition = session;
+    session.lang = "en-GB";
+    session.continuous = true;
+    session.interimResults = true;
+    session.maxAlternatives = 3;
 
-    shouldRestartRecognition = true;
-    isListening = true;
-    micButton.disabled = true;
-    micButton.textContent = "Listening for the special words…";
-    setStatus('Listening for “I love Parker”…', "listening");
-    instruction.textContent = 'Say the exact words “I love Parker” clearly. The candles will go out when the phrase is recognised.';
+    session.onstart = () => {
+      setStatus('Listening for “I love Parker”…', "listening");
+    };
 
-    recognition.onresult = (event) => {
-      if (!isListening || isBlownOut) return;
+    session.onresult = (event) => {
+      if (!isListening || isBlownOut || recognition !== session) return;
 
-      // Only accept a completed speech result. Ignore interim guesses such as
-      // "hey", partial words, and text accumulated from earlier conversation.
+      // Only final results count. Check each alternative, but require the
+      // complete phrase so ordinary words such as "hey" cannot trigger it.
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         if (!result.isFinal) continue;
 
-        const transcript = normalizeWords(result[0].transcript);
-        const confidence = result[0].confidence;
-
-        // The recognised sentence must be exactly the requested phrase.
-        // A confidence threshold helps reduce accidental speech-recognition matches.
-        if (
-          transcript === TARGET_PHRASE &&
-          Number.isFinite(confidence) &&
-          confidence >= 0.80
-        ) {
-          shouldRestartRecognition = false;
-          blowOutCandles();
-          return;
+        for (let a = 0; a < result.length; a++) {
+          const transcript = normalizeWords(result[a].transcript);
+          // Some Safari speech engines return confidence as 0 or omit a useful
+          // score. The exact final transcript is the reliable requirement.
+          if (transcript === TARGET_PHRASE) {
+            shouldRestartRecognition = false;
+            blowOutCandles();
+            return;
+          }
         }
       }
     };
 
-    recognition.onerror = (event) => {
+    session.onerror = (event) => {
       console.warn("Speech recognition:", event.error, event.message || "");
-      if (event.error !== "aborted") {
-        setStatus("Speech recognition error: " + event.error, "error");
-      }
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+
+      const fatalErrors = [
+        "not-allowed",
+        "service-not-allowed",
+        "audio-capture",
+        "language-not-supported"
+      ];
+
+      if (fatalErrors.includes(event.error)) {
         shouldRestartRecognition = false;
         isListening = false;
         micButton.disabled = false;
         micButton.textContent = "Try microphone again";
-        setStatus("Microphone or speech permission was denied.", "error");
-        instruction.textContent = "Allow microphone and speech recognition access in your browser settings, then tap the microphone button to try again.";
-      } else if (event.error === "language-not-supported") {
-        shouldRestartRecognition = false;
-        isListening = false;
-        micButton.disabled = false;
-        micButton.textContent = "Try microphone again";
-        setStatus("English speech recognition isn't available.", "error");
+
+        const messages = {
+          "not-allowed": "Microphone or speech permission was denied.",
+          "service-not-allowed": "This browser or device did not allow its speech service. Try Safari on iPhone.",
+          "audio-capture": "The microphone couldn't be accessed. Check browser microphone permission.",
+          "language-not-supported": "English speech recognition isn't available on this device."
+        };
+        setStatus(messages[event.error] || "Speech recognition isn't available.", "error");
+        instruction.textContent = "Check the browser's microphone and speech permissions, then tap the microphone button to try again.";
+        return;
       }
+
+      if (event.error === "no-speech") {
+        setStatus("I’m still listening. Say “I love Parker” when you're ready.", "listening");
+      } else if (event.error === "network") {
+        setStatus("Speech service connection interrupted. Trying to reconnect…", "listening");
+      } else if (event.error !== "aborted") {
+        setStatus("Speech recognition paused. Trying again…", "listening");
+      }
+      // Temporary no-speech/network errors are followed by onend; that handler
+      // performs a limited restart rather than leaving the button stuck.
     };
 
-    recognition.onend = () => {
+    session.onend = () => {
+      if (recognition !== session) return;
+
       if (shouldRestartRecognition && isListening && !isBlownOut) {
-        // Some mobile browsers end a recognition session after a short pause.
+        if (recognitionRestartCount >= 12) {
+          shouldRestartRecognition = false;
+          isListening = false;
+          micButton.disabled = false;
+          micButton.textContent = "Try microphone again";
+          setStatus("Listening paused. Tap to start again.", "error");
+          instruction.textContent = "Your browser paused speech recognition. Tap the microphone button to continue.";
+          return;
+        }
+
+        recognitionRestartCount += 1;
         window.setTimeout(() => {
-          if (!shouldRestartRecognition || !isListening || isBlownOut) return;
-          try { recognition.start(); }
-          catch (error) { console.warn("Could not restart recognition:", error); }
-        }, 250);
+          if (shouldRestartRecognition && isListening && !isBlownOut) {
+            startRecognitionSession(SpeechRecognitionAPI);
+          }
+        }, 600);
       } else if (!isBlownOut && isListening) {
         isListening = false;
         micButton.disabled = false;
@@ -129,7 +168,9 @@ function startPhraseRecognition() {
       }
     };
 
-    recognition.start();
+    // This first start is called directly from the user's microphone-button tap,
+    // which is important for Safari's permission and user-gesture requirements.
+    session.start();
   } catch (error) {
     console.warn("Could not start speech recognition:", error);
     shouldRestartRecognition = false;
@@ -138,13 +179,14 @@ function startPhraseRecognition() {
     micButton.textContent = "Try microphone again";
     const reason = [error && error.name, error && error.message].filter(Boolean).join(": ");
     setStatus("Couldn't start voice recognition" + (reason ? " — " + reason : ""), "error");
-    instruction.textContent = "Please tell me the exact error shown above. It will help identify why Chrome is refusing to start voice recognition.";
+    instruction.textContent = "Check microphone permission and try tapping the microphone button again.";
   }
 }
 
 function stopRecognition() {
   shouldRestartRecognition = false;
   isListening = false;
+  recognitionRestartCount = 0;
   if (recognition) {
     recognition.onresult = null;
     recognition.onend = null;
