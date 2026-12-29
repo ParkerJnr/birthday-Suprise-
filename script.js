@@ -72,7 +72,15 @@ function startPhraseRecognition() {
 
   const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+  initDiagnostics();
+  if (diagnosticPanel) {
+    const api = diagnosticPanel.querySelector("#diagnosticApi");
+    if (api) api.textContent = SpeechRecognitionAPI ? "Speech API available" : "Speech API unavailable";
+  }
+  diagnostic("Microphone button tapped");
+
   if (!SpeechRecognitionAPI) {
+    diagnostic("Browser does not provide SpeechRecognition");
     setStatus("Speech recognition isn't available in this browser.", "error");
     instruction.textContent = /iPhone|iPad|iPod/i.test(navigator.userAgent)
       ? "Please open this page in Safari on your iPhone. This browser does not expose speech recognition."
@@ -102,8 +110,13 @@ function startRecognitionSession(SpeechRecognitionAPI) {
     session.maxAlternatives = 3;
 
     session.onstart = () => {
+      diagnostic("Recognition session started");
       setStatus('Listening for “I love Parker”…', "listening");
     };
+
+    session.onaudiostart = () => diagnostic("Audio capture started — browser is receiving microphone input");
+    session.onspeechstart = () => diagnostic("Speech activity detected");
+    session.onspeechend = () => diagnostic("Speech activity ended");
 
     session.onresult = (event) => {
       if (!isListening || isBlownOut || recognition !== session) return;
@@ -112,10 +125,16 @@ function startRecognitionSession(SpeechRecognitionAPI) {
       // complete phrase so ordinary words such as "hey" cannot trigger it.
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
-        if (!result.isFinal) continue;
+        if (!result.isFinal) {
+          const interimText = Array.from(result).map(item => item.transcript).join(" / ");
+          diagnostic("Interim speech result received", interimText);
+          continue;
+        }
 
         for (let a = 0; a < result.length; a++) {
-          const transcript = normalizeWords(result[a].transcript);
+          const rawTranscript = result[a].transcript;
+          const transcript = normalizeWords(rawTranscript);
+          diagnostic("Final speech result received", rawTranscript + "  →  " + transcript);
           // Some Safari speech engines return confidence as 0 or omit a useful
           // score. The exact final transcript is the reliable requirement.
           if (transcript === TARGET_PHRASE) {
@@ -166,6 +185,7 @@ function startRecognitionSession(SpeechRecognitionAPI) {
     };
 
     session.onend = () => {
+      diagnostic("Recognition session ended");
       if (recognition !== session) return;
 
       if (shouldRestartRecognition && isListening && !isBlownOut) {
@@ -196,6 +216,7 @@ function startRecognitionSession(SpeechRecognitionAPI) {
     // This first start is called directly from the user's microphone-button tap,
     // which is important for Safari's permission and user-gesture requirements.
     session.start();
+    diagnostic("start() called successfully; waiting for speech events");
   } catch (error) {
     console.warn("Could not start speech recognition:", error);\n    diagnostic("Start failed: " + (error && error.name ? error.name : "Unknown error") + (error && error.message ? " — " + error.message : ""));
     shouldRestartRecognition = false;
