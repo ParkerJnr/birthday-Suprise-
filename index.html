@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#170f25">
+  <meta name="description" content="A little birthday surprise made just for you.">
+  <title>A Little Birthday Wish ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="experience">
+    <header class="topline"><span class="tiny-star">✦</span><span>A LITTLE SOMETHING FOR YOU</span><span class="tiny-star">✦</span></header>
+    <section class="intro" id="intro">
+      <p class="eyebrow">TODAY IS ALL ABOUT YOU</p>
+      <h1>A wish just<br>for <em>you.</em></h1>
+      <p class="subtitle">A little moment to celebrate you, and all the lovely things still waiting for you.</p>
+      <button class="primary-button" id="beginButton">Let’s celebrate <span>↗</span></button>
+      <p class="microcopy">A tiny birthday surprise, made with care.</p>
+    </section>
+
+    <section class="cake-scene hidden" id="cakeScene" aria-live="polite">
+      <p class="eyebrow">MAKE A WISH</p>
+      <h2>Your moment,<br><em>your wish.</em></h2>
+      <p class="instruction" id="instruction">Take a little breath, think of something wonderful, then blow out the candles.</p>
+
+      <div class="cake-wrap" id="cakeWrap">
+        <div class="glow"></div>
+        <div class="candles" id="candles" aria-label="Three glowing birthday candles">
+          <div class="candle candle-left"><span class="flame"></span><span class="wick"></span></div>
+          <div class="candle candle-middle"><span class="flame"></span><span class="wick"></span></div>
+          <div class="candle candle-right"><span class="flame"></span><span class="wick"></span></div>
+        </div>
+        <div class="cake">
+          <div class="icing"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="cake-top"></div>
+          <div class="cake-side"><span class="cake-decoration">✦　♡　✦</span></div>
+          <div class="cake-base"></div>
+        </div>
+        <div class="plate"></div>
+      </div>
+
+      <div class="mic-status" id="micStatus"><span class="status-dot"></span><span id="statusText">Microphone is waiting</span></div>
+      <div class="actions" id="actions">
+        <button class="primary-button" id="micButton"><span class="mic-icon">◖</span> Enable microphone</button>
+        <button class="secondary-button" id="manualButton">Tap to blow out candles</button>
+      </div>
+      <p class="privacy-note" id="privacyNote">Your microphone is only used to detect the blowing sound. No audio is recorded or uploaded.</p>
+    </section>
+
+    <section class="wish-scene hidden" id="wishScene">
+      <div class="celebration-mark">✦</div>
+      <p class="eyebrow">A WISH SENT TO THE UNIVERSE</p>
+      <h2>May your wishes<br><em>find their way to you.</em></h2>
+      <p class="wish-copy">May this new chapter bring you gentle days, unexpected joy, beautiful opportunities and people who remind you how wonderful life can be.</p>
+      <div class="wish-divider"><span>✧</span></div>
+      <p class="final-wish">Keep growing, keep glowing, and never stop believing in the lovely things ahead.</p>
+      <p class="signature">Happy Birthday <span>♡</span></p>
+      <button class="secondary-button replay-button" id="replayButton">Light the candles again ↗</button>
+    </section>
+    <footer>MADE TO MAKE YOU SMILE <span>♡</span></footer>
+  </main>
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+  <script src="script.js"></script>
+</body>
+</html>
