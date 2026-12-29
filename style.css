@@ -66,3 +66,33 @@ footer{margin-top:auto;padding-top:26px;color:#786982;font-size:8px;letter-spaci
 @keyframes twinkle{to{transform:scale(1.15) rotate(12deg);opacity:.65}}
 @media(min-height:800px){.cake-wrap{height:315px}.candles{bottom:190px}.cake-wrap{padding-bottom:42px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+/* Birthday refresh: clearer typography and a much more visible voice prompt */
+:root{--cream:#fff7f3;--muted:#d1c2d5}
+body{font-family:"Manrope",sans-serif}
+h1,h2,.wish-copy,.signature{font-family:"Cormorant Garamond",Georgia,serif}
+h1{font-size:clamp(64px,16vw,94px);line-height:.92;letter-spacing:-2px}
+h2{font-size:clamp(48px,12vw,68px);line-height:.95;letter-spacing:-1px}
+.topline{font-size:9px;letter-spacing:2.5px}
+.eyebrow{font-size:10px;letter-spacing:2.8px}
+.subtitle{font-size:14px;line-height:1.7}
+.cake-scene{max-width:480px}
+.say-card{position:relative;z-index:5;width:min(100%,370px);margin:20px auto 0;padding:17px 14px 15px;border:1px solid #f3c5da88;border-radius:20px;background:linear-gradient(145deg,#fff1f01c,#e7b5e91a);box-shadow:0 12px 38px #08051135,inset 0 1px #ffffff22;display:flex;flex-direction:column;align-items:center;gap:6px}
+.say-label{font-size:9px;font-weight:800;letter-spacing:2px;color:#f7dca7}
+.say-action{font-size:10px;font-weight:800;letter-spacing:2px;color:#f4c0d8}
+.magic-words{font-family:"Manrope",sans-serif;font-size:clamp(24px,7vw,34px);line-height:1.2;letter-spacing:1px;font-weight:800;color:#fff7f5;text-shadow:0 0 22px #f3a8c766}
+.say-hint{font-size:11px;color:#d9c7df;margin-top:2px}
+.cake-wrap{height:265px;margin-top:0}
+.candles{bottom:155px}
+.cake-wrap{padding-bottom:28px}
+.mic-status{font-size:11px;margin:0 auto 13px}
+.actions{gap:9px}
+.actions .primary-button{min-width:min(100%,265px);font-size:14px;font-weight:800}
+.actions .secondary-button{font-size:11px;padding:0 17px}
+.privacy-note{max-width:290px;font-size:9px;line-height:1.5;margin-top:10px}
+.wish-copy{font-size:19px;line-height:1.65}
+.final-wish{font-size:12px;line-height:1.8}
+.signature{font-size:30px}
+@media(max-width:380px){.experience{width:calc(100% - 28px);padding-top:24px}.say-card{padding:14px 10px}.cake-wrap{height:245px}.candles{bottom:145px}}
+@media(min-height:800px){.cake-wrap{height:285px;padding-bottom:35px}.candles{bottom:170px}}
